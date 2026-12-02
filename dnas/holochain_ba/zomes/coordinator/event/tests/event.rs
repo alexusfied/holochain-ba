@@ -55,6 +55,34 @@ async fn import_duplicate_event_identifier() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn unauthorized_agent_creates_event() {
+    // Create a conductor with the standard config
+    let mut conductors = SweetConductorBatch::from_standard_config_rendezvous(2).await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+
+    // Alice represents institution
+    let alice = SweetAgents::one(conductors[0].keystore()).await;
+    let bob = SweetAgents::one(conductors[1].keystore()).await;
+    let props = DnaProperties { progenitor: alice.to_string() };
+
+    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
+    let app = conductors.setup_app_for_zipped_agents("test-app", &[alice, bob] , &[dna_file]).await.unwrap();
+
+
+    let cells = app.cells_flattened();
+
+    let bob_conductor = conductors.get(1).unwrap();
+    let bob_zome = cells[1].zome("event");
+
+    let event = get_full_valid_event(&bob_conductor, &bob_zome).await;
+
+    // Bob creates an Event
+    let result: ConductorApiResult<Record> = bob_conductor.call_fallible(&bob_zome, "create_event", event).await;
+
+    assert!(result.is_err())
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn create_event() {
     // Create a conductor with the standard config
     let mut conductor = SweetConductor::from_standard_config().await;
