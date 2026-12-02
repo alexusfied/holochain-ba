@@ -1,9 +1,27 @@
+use holochain::conductor::api::error::ConductorApiResult;
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use std::path::Path;
 
 mod common;
 use common::*;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_invalid_event_type() {
+    let mut conductor = SweetConductor::from_standard_config().await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+    let dna_file = SweetDnaFile::from_bundle(&dna_path).await.unwrap();
+    let app = conductor.setup_app("test-app", &[dna_file]).await.unwrap();
+    let zome = app.cells()[0].zome("event");
+
+    let event = get_invalid_event_type_event(&conductor, &zome).await;
+
+    let result: ConductorApiResult<ActionHash> = conductor
+        .call_fallible(&zome, "create_event", event)
+        .await;
+
+    assert!(result.is_err());
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn create_event() {
@@ -14,7 +32,7 @@ async fn create_event() {
     let app = conductor.setup_app("test-app", &[dna_file]).await.unwrap();
     let zome = app.cells()[0].zome("event");
 
-    let event = sample_event(&conductor, &zome).await;
+    let event = get_full_valid_event(&conductor, &zome).await;
 
     // Agent creates a Event
     let _: Record = conductor.call(&zome, "create_event", event.clone()).await;
@@ -33,7 +51,7 @@ async fn create_and_read_event() {
     let bob_conductor = conductors.get(1).unwrap();
     let bob_zome = cells[1].zome("event");
 
-    let event = sample_event(&alice_conductor, &alice_zome).await;
+    let event = get_full_valid_event(&alice_conductor, &alice_zome).await;
 
     // Alice creates a Event
     let record: Record = alice_conductor
