@@ -4,6 +4,11 @@ pub use event::*;
 pub use types::*;
 use hdi::prelude::*;
 
+#[dna_properties]
+pub struct DnaProperties {
+    pub progenitor: String, 
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type")]
 #[hdk_entry_types]

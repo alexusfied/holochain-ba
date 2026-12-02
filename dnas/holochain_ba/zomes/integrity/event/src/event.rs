@@ -2,6 +2,14 @@ use hdi::prelude::*;
 use crate::*;
 use chrono::DateTime;
 
+fn is_progenitor(author: &AgentPubKey) -> ExternResult<bool> {
+    let props = DnaProperties::try_from_dna_properties()?;
+    let progenitor = AgentPubKey::try_from(props.progenitor).map_err(|e| {
+        wasm_error!(WasmErrorInner::Guest(format!("Invalid progenitor key: {e:?}")))
+    })?;
+    Ok(author == &progenitor)
+}
+
 fn same_uuid(a: &str, b: &str) -> bool {
     match (uuid::Uuid::try_parse(a), uuid::Uuid::try_parse(b)) {
         (Ok(x), Ok(y)) => x == y,
@@ -56,6 +64,12 @@ pub fn validate_create_event(
     action: EntryCreationAction,
     event: Event,
 ) -> ExternResult<ValidateCallbackResult> {
+    if !is_progenitor(action.author())? {
+        return Ok(ValidateCallbackResult::Invalid(
+            "Only the institutions agent can create events".to_string()
+        ));
+    }
+
     if !validate_event_type(&event.event_type) {
         return Ok(ValidateCallbackResult::Invalid(
             "Invalid event type: Has to be either ingestion, migration or validation".to_string()
@@ -117,7 +131,7 @@ pub fn validate_delete_event(
 }
 
 pub fn validate_create_link_all_events(
-    _action: CreateLink,
+    action: CreateLink,
     _base_address: AnyLinkableHash,
     target_address: AnyLinkableHash,
     _tag: LinkTag,
@@ -136,7 +150,13 @@ pub fn validate_create_link_all_events(
         .ok_or(wasm_error!(WasmErrorInner::Guest(
             "Linked action must reference an entry".to_string()
         )))?;
-    // TODO: add the appropriate validation rules
+
+    if !is_progenitor(&action.author)? {
+        return Ok(ValidateCallbackResult::Invalid(
+            "Only the institutions agent can create events".to_string()
+        )); 
+    } 
+
     Ok(ValidateCallbackResult::Valid)
 }
 
