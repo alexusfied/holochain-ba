@@ -22,11 +22,12 @@ async fn import_invalid_event_type() {
 
     let event = get_invalid_event_type_event(&conductor, &zome).await;
 
-    let result: ConductorApiResult<ActionHash> = conductor
-        .call_fallible(&zome, "create_event", event.clone())
-        .await;
+    let err = conductor
+        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
 
-    assert!(result.is_err());
+    assert!(err.to_string().contains("Invalid event type: Has to be either ingestion, migration or validation"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -47,11 +48,12 @@ async fn import_duplicate_event_identifier() {
 
     let _: Record = conductor.call(&zome, "create_event", event.clone()).await;
 
-    let result: ConductorApiResult<ActionHash> = conductor
-        .call_fallible(&zome, "create_event", event.clone())
-        .await;
+    let err = conductor
+        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
 
-    assert!(result.is_err());
+    assert!(err.to_string().contains("Event identifier is already used in the chain"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -77,9 +79,12 @@ async fn unauthorized_agent_creates_event() {
     let event = get_full_valid_event(&bob_conductor, &bob_zome).await;
 
     // Bob creates an Event
-    let result: ConductorApiResult<Record> = bob_conductor.call_fallible(&bob_zome, "create_event", event).await;
+    let err = bob_conductor
+        .call_fallible::<_, ActionHash>(&bob_zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
 
-    assert!(result.is_err())
+    assert!(err.to_string().contains("Only the institutions agent can create events"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
