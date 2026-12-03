@@ -1,4 +1,6 @@
+use event::event::get_event;
 use event_integrity::DnaProperties;
+use hdk::entry::get;
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use std::path::Path;
@@ -52,6 +54,13 @@ async fn events_available_when_agent_offline() {
         collection_output[0].target,
         create_record.signed_action.hashed.hash.clone().into()
     );
+
+    let target_hash = collection_output[0].target.clone().into_action_hash().expect("Link target should be an action hash");
+    let fetched: Option<Record> = conductors[1].call(&bob_zome, "get_event", target_hash.clone()).await;
+    let fetched = fetched.expect("");
+
+    // Bob can still read the existing event
+    assert_eq!(fetched, create_record);
 }
 
 
