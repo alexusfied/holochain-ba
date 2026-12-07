@@ -6,6 +6,9 @@ use holochain::prelude::*;
 mod common;
 use common::*;
 
+// Scenario I1: Institution creates an event. The event is fetched by a peer. The peer tampers with
+// it's local copy and then compares hashes with the original ones.
+// Expected result: Tampering is detected by either the entry or action hash
 #[tokio::test(flavor = "multi_thread")]
 async fn change_event_content_after_publishing() {
     // Create a conductor with the standard config

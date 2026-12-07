@@ -1,5 +1,4 @@
 use event_integrity::DnaProperties;
-use holochain::conductor::api::error::ConductorApiResult;
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use std::path::Path;
@@ -7,6 +6,8 @@ use std::path::Path;
 mod common;
 use common::*;
 
+// Scenario V1: Invalid event gets imported. In this case the event type carries an invalid value.
+// Expected result: Import gets rejected
 #[tokio::test(flavor = "multi_thread")]
 async fn import_invalid_event_type() {
     let mut conductor = SweetConductor::from_standard_config().await;
@@ -30,6 +31,7 @@ async fn import_invalid_event_type() {
     assert!(err.to_string().contains("Invalid event type: Has to be either ingestion, migration or validation"));
 }
 
+// Scenario V2: EventIdentifier UUID is not unique. Expected Result: Import gets rejected
 #[tokio::test(flavor = "multi_thread")]
 async fn import_duplicate_event_identifier() {
     let mut conductor = SweetConductor::from_standard_config().await;
@@ -56,6 +58,8 @@ async fn import_duplicate_event_identifier() {
     assert!(err.to_string().contains("Event identifier is already used in the chain"));
 }
 
+// Scenario I2: Event is published by a different agent than the institutions one.
+// Expected result: Import is rejected
 #[tokio::test(flavor = "multi_thread")]
 async fn unauthorized_agent_creates_event() {
     // Create a conductor with the standard config
@@ -87,6 +91,8 @@ async fn unauthorized_agent_creates_event() {
     assert!(err.to_string().contains("Only the institutions agent can create events"));
 }
 
+
+// Baseline test: The institution can publish valid events. Expected result: Event is created
 #[tokio::test(flavor = "multi_thread")]
 async fn create_event() {
     // Create a conductor with the standard config
@@ -109,6 +115,8 @@ async fn create_event() {
     let _: Record = conductor.call(&zome, "create_event", event.clone()).await;
 }
 
+// Baseline test: Valid event is published by the institution and read by a peer in the network.
+// Expected result: Event gets published and can be read by a peer
 #[tokio::test(flavor = "multi_thread")]
 async fn create_and_read_event() {
     // Create conductors with the standard config

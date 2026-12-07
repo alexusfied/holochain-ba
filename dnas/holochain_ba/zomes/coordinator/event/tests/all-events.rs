@@ -1,6 +1,4 @@
-use event::event::get_event;
 use event_integrity::DnaProperties;
-use hdk::entry::get;
 use holochain::prelude::*;
 use holochain::sweettest::*;
 use std::path::Path;
@@ -8,6 +6,8 @@ use std::path::Path;
 mod common;
 use common::*;
 
+// Scenario P1: Institution agent goes offline
+// Expected result: Events can still be retrieved by peers in the network
 #[tokio::test(flavor = "multi_thread")]
 async fn events_available_when_agent_offline() {
     // Create conductors with the standard config
@@ -63,7 +63,8 @@ async fn events_available_when_agent_offline() {
     assert_eq!(fetched, create_record);
 }
 
-
+// Baseline tests: Institutions creates an event and a peer retrieves all published events
+// Exptected result: All published events can be retrieved by peers
 #[tokio::test(flavor = "multi_thread")]
 async fn create_a_event_and_get_all_events() {
     // Create conductors with the standard config
