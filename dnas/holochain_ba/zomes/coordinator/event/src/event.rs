@@ -29,3 +29,8 @@ pub fn get_event(event_hash: ActionHash) -> ExternResult<Option<Record>> {
         ))),
     }
 }
+
+#[hdk_extern]
+pub fn get_institution_activity(agent: AgentPubKey) -> ExternResult<AgentActivity> {
+    get_agent_activity(agent, ChainQueryFilter::new(), ActivityRequest::Full, GetOptions::network())
+}

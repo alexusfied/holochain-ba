@@ -1829,6 +1829,7 @@ dependencies = [
  "hdk",
  "holochain",
  "holochain_serialized_bytes",
+ "holochain_sqlite",
  "pkcs8 0.11.0-rc.11",
  "serde",
  "serde_json",

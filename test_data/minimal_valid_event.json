@@ -1,0 +1,8 @@
+{
+    "event_identifier": {
+        "event_identifier_type": "UUID",
+        "event_identifier_value": "de54c096-4ac7-4476-b32d-85bee4c257f0"
+    },
+    "event_type": "validation",
+    "event_date_time": "2026-12-03T12:21:03Z"
+}

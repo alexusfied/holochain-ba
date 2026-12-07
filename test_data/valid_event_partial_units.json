@@ -1,0 +1,20 @@
+{
+    "event_identifier": {
+        "event_identifier_type": "UUID",
+        "event_identifier_value": "392ffbbc-a857-4ef5-99dc-edd92f5a7012"
+    },
+    "event_type": "migration",
+    "event_date_time": "2026-12-05T18:36:12Z",
+    "event_outcome_information": [{
+        "event_outcome": "failure",
+        "event_outcome_detail": [{
+            "event_outcome_detail_note": "Some description of the result of the event",
+            "event_outcome_detail_extension": ["Some outcome detail extension"]
+        }]
+    }],
+    "linking_object_identifier": [{
+        "linking_object_identifier_type": "UUID",
+        "linking_object_identifier_value": "7adcbbeb-1e09-455d-884a-2a5a63aee42b",
+        "linking_object_role": ["outcome"]
+    }]
+}
