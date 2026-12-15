@@ -31,33 +31,8 @@ async fn import_invalid_event_invalid_event_identifier() {
     assert!(err.to_string().contains("Invalid event identifier: The type has to be UUID and the value a valid UUID"));
 }
 
-
-// Scenario V1: Invalid event gets imported. In this case the event type carries an invalid value.
-// Expected result: Import gets rejected
-#[tokio::test(flavor = "multi_thread")]
-async fn import_invalid_event_type() {
-    let mut conductor = SweetConductor::from_standard_config().await;
-    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
-
-    // Alice represents institution
-    let alice = SweetAgents::one(conductor.keystore()).await;
-    let props = DnaProperties { progenitor: alice.to_string() };
-
-    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
-    let app = conductor.setup_app_for_agent("test-app", alice.clone(), &[dna_file]).await.unwrap();
-    let zome = app.cells()[0].zome("event");
-
-    let event = get_invalid_event_type_event(&conductor, &zome).await;
-
-    let err = conductor
-        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
-        .await
-        .unwrap_err();
-
-    assert!(err.to_string().contains("Invalid event type: Has to be either ingestion, migration or validation"));
-}
-
-// Scenario V2: EventIdentifier UUID is not unique. Expected Result: Import gets rejected
+// Scenario V2: EventIdentifier UUID is not unique. 
+// Expected Result: Import gets rejected
 #[tokio::test(flavor = "multi_thread")]
 async fn import_duplicate_event_identifier() {
     let mut conductor = SweetConductor::from_standard_config().await;
@@ -83,6 +58,57 @@ async fn import_duplicate_event_identifier() {
 
     assert!(err.to_string().contains("Event identifier is already used in the chain"));
 }
+
+// Scenario V3: Invalid event gets imported. In this case the event type carries an invalid value.
+// Expected result: Import gets rejected
+#[tokio::test(flavor = "multi_thread")]
+async fn import_invalid_event_type() {
+    let mut conductor = SweetConductor::from_standard_config().await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+
+    // Alice represents institution
+    let alice = SweetAgents::one(conductor.keystore()).await;
+    let props = DnaProperties { progenitor: alice.to_string() };
+
+    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
+    let app = conductor.setup_app_for_agent("test-app", alice.clone(), &[dna_file]).await.unwrap();
+    let zome = app.cells()[0].zome("event");
+
+    let event = get_invalid_event_type_event(&conductor, &zome).await;
+
+    let err = conductor
+        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("Invalid event type: Has to be either ingestion, migration or validation"));
+}
+
+// Scenario V4: Invalid event gets imported. EventDateTime has wrong format
+// Expected result: Import gets rejected
+#[tokio::test(flavor = "multi_thread")]
+async fn import_invalid_event_date_time_event() {
+    let mut conductor = SweetConductor::from_standard_config().await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+
+    // Alice represents institution
+    let alice = SweetAgents::one(conductor.keystore()).await;
+    let props = DnaProperties { progenitor: alice.to_string() };
+
+    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
+    let app = conductor.setup_app_for_agent("test-app", alice.clone(), &[dna_file]).await.unwrap();
+    let zome = app.cells()[0].zome("event");
+
+    let event = get_invalid_date_time_event().await;
+
+    let err = conductor
+        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("Invalid event date time: Timestamp has to follow ISO 8601 format"));
+}
+
 
 // Baseline test: The institution can publish valid events. Expected result: Event is created
 #[tokio::test(flavor = "multi_thread")]

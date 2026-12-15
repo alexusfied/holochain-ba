@@ -1,0 +1,8 @@
+{
+    "event_identifier": {
+        "event_identifier_type": "UUID",
+        "event_identifier_value": "938afc9d-8b0b-4ae5-bad7-257c2e575da3"
+    },
+    "event_type": "ingestion",
+    "event_date_time": "invalid"
+}
