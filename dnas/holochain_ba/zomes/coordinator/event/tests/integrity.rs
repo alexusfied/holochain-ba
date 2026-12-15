@@ -62,6 +62,39 @@ async fn change_event_content_after_publishing() {
     assert!(tampered_signed.verify_signature().await.is_err());
 }
 
+// Scenario I2: Event is published by a different agent than the institutions one.
+// Expected result: Import is rejected
+#[tokio::test(flavor = "multi_thread")]
+async fn unauthorized_agent_creates_event() {
+    // Create a conductor with the standard config
+    let mut conductors = SweetConductorBatch::from_standard_config_rendezvous(2).await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+
+    // Alice represents institution
+    let alice = SweetAgents::one(conductors[0].keystore()).await;
+    let bob = SweetAgents::one(conductors[1].keystore()).await;
+    let props = DnaProperties { progenitor: alice.to_string() };
+
+    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
+    let app = conductors.setup_app_for_zipped_agents("test-app", &[alice, bob] , &[dna_file]).await.unwrap();
+
+
+    let cells = app.cells_flattened();
+
+    let bob_conductor = conductors.get(1).unwrap();
+    let bob_zome = cells[1].zome("event");
+
+    let event = get_full_valid_event(&bob_conductor, &bob_zome).await;
+
+    // Bob creates an Event
+    let err = bob_conductor
+        .call_fallible::<_, ActionHash>(&bob_zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("Only the institutions agent can create events"));
+}
+
 // Scenario I3: Remove the last published scenario from the institutions source chain.
 // Expected result: Peers can detect that the chain has been forked
 #[tokio::test(flavor = "multi_thread")]
