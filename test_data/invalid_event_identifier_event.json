@@ -1,0 +1,8 @@
+{
+    "event_identifier": {
+        "event_identifier_type": "UUID",
+        "event_identifier_value": "invalid"
+    },
+    "event_type": "ingestion",
+    "event_date_time": "2026-10-29T14:32:05Z"
+}
