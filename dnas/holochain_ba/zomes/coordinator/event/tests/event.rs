@@ -109,6 +109,32 @@ async fn import_invalid_event_date_time_event() {
     assert!(err.to_string().contains("Invalid event date time: Timestamp has to follow ISO 8601 format"));
 }
 
+// Scenario V5: Invalid event gets imported. EventOutcome outside controlled vocabulary.
+// Expected result: Import gets rejected
+#[tokio::test(flavor = "multi_thread")]
+async fn import_invalid_event_outcome_information_event() {
+    let mut conductor = SweetConductor::from_standard_config().await;
+    let dna_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../workdir/holochain_ba.dna");
+
+    // Alice represents institution
+    let alice = SweetAgents::one(conductor.keystore()).await;
+    let props = DnaProperties { progenitor: alice.to_string() };
+
+    let dna_file = SweetDnaFile::from_bundle_with_overrides(&dna_path, DnaModifiersOpt::none().with_properties(props)).await.unwrap();
+    let app = conductor.setup_app_for_agent("test-app", alice.clone(), &[dna_file]).await.unwrap();
+    let zome = app.cells()[0].zome("event");
+
+    let event = get_invalid_event_outcome_information_event().await;
+
+    let err = conductor
+        .call_fallible::<_, ActionHash>(&zome, "create_event", event.clone())
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("Invalid event outcome: Has to be either success or failure"));
+}
+
+
 
 // Baseline test: The institution can publish valid events. Expected result: Event is created
 #[tokio::test(flavor = "multi_thread")]
